@@ -21,6 +21,17 @@ dart format lib test
 
 Consume la API del repositorio [api-pedimany](https://github.com/kenshimota/api-pedimany).
 
+La URL base se configura con `--dart-define` al compilar o ejecutar; la app
+valida que exista y que use HTTPS (solo permite HTTP en `localhost` para
+desarrollo local):
+
+```sh
+flutter run --dart-define=API_BASE_URL=https://tu-api.example.com
+```
+
+El cliente consume los recursos bajo `/api/v1`. No se versionan URLs, tokens ni
+credenciales reales.
+
 ## Flujo de trabajo
 
 Las convenciones de código, dominio y el flujo de issues y PRs están documentados en [AGENTS.md](AGENTS.md).
