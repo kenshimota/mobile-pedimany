@@ -53,36 +53,42 @@ class AsyncStateView<T> extends StatelessWidget {
 
   /// Muestra un indicador de progreso con el mensaje de carga.
   Widget _buildLoading(BuildContext context) {
-    return Row(
-      children: [
-        const SizedBox(
-          width: 20,
-          height: 20,
-          child: CircularProgressIndicator(strokeWidth: 2.5),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Text(
-            loadingMessage,
-            style: Theme.of(
-              context,
-            ).textTheme.bodyMedium?.copyWith(color: BrandColors.textSecondary),
-          ),
-        ),
-      ],
+    return _buildInlineMessage(
+      context,
+      leading: const SizedBox(
+        width: 20,
+        height: 20,
+        child: CircularProgressIndicator(strokeWidth: 2.5),
+      ),
+      gap: 12,
+      message: loadingMessage,
     );
   }
 
   /// Muestra el estado vacío con icono y mensaje seguro.
   Widget _buildEmpty(BuildContext context, String message) {
+    return _buildInlineMessage(
+      context,
+      leading: const Icon(
+        Icons.inbox_outlined,
+        color: BrandColors.textSecondary,
+        size: 22,
+      ),
+      message: message,
+    );
+  }
+
+  /// Dibuja un mensaje secundario en línea junto a un icono o indicador.
+  Widget _buildInlineMessage(
+    BuildContext context, {
+    required Widget leading,
+    required String message,
+    double gap = 10,
+  }) {
     return Row(
       children: [
-        const Icon(
-          Icons.inbox_outlined,
-          color: BrandColors.textSecondary,
-          size: 22,
-        ),
-        const SizedBox(width: 10),
+        leading,
+        SizedBox(width: gap),
         Expanded(
           child: Text(
             message,

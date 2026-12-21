@@ -1,9 +1,7 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile_pedimany/core/api/models/health_report.dart';
-import 'package:mobile_pedimany/widgets/health_status_card.dart';
 
 import '../helpers/health_test_helpers.dart';
 
@@ -15,21 +13,12 @@ void main() {
     final Completer<HealthReport> completer = Completer<HealthReport>();
     final FakeHealthChecker checker = FakeHealthChecker(() => completer.future);
 
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(body: HealthStatusCard(healthChecker: checker)),
-      ),
-    );
+    await pumpHealthStatusCard(tester, healthChecker: checker);
 
     expect(find.text('Estado del API'), findsOneWidget);
     expect(find.text('Verificando conexión con el API...'), findsOneWidget);
 
-    completer.complete(
-      const HealthReport(
-        status: ApiHealthStatus.ok,
-        database: DatabaseHealthStatus.connected,
-      ),
-    );
+    completer.complete(healthyHealthReport);
     await tester.pumpAndSettle();
 
     expect(find.text('API disponible'), findsOneWidget);
@@ -44,11 +33,7 @@ void main() {
       () async => const HealthReport.degraded(),
     );
 
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(body: HealthStatusCard(healthChecker: checker)),
-      ),
-    );
+    await pumpHealthStatusCard(tester, healthChecker: checker);
     await tester.pumpAndSettle();
 
     expect(find.text('API disponible'), findsOneWidget);
@@ -59,9 +44,7 @@ void main() {
   testWidgets('muestra aviso cuando el API no está configurado', (
     WidgetTester tester,
   ) async {
-    await tester.pumpWidget(
-      const MaterialApp(home: Scaffold(body: HealthStatusCard())),
-    );
+    await pumpHealthStatusCard(tester);
 
     expect(find.textContaining('no está configurada'), findsOneWidget);
   });

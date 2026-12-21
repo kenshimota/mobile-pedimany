@@ -61,7 +61,11 @@ abstract final class InputSanitizer {
 
   /// Sanea un teléfono conservando dígitos, prefijo y separadores permitidos.
   static String sanitizePhone(String input) {
-    final String cleaned = sanitizeSingleLine(input, maxLength: 25);
+    return _sanitizePhoneValue(sanitizeSingleLine(input, maxLength: 25));
+  }
+
+  /// Filtra un teléfono ya normalizado y vuelve a normalizar espacios.
+  static String _sanitizePhoneValue(String cleaned) {
     final StringBuffer buffer = StringBuffer();
     for (final int rune in cleaned.runes) {
       final String character = String.fromCharCode(rune);
@@ -124,7 +128,7 @@ abstract final class InputSanitizer {
     String fieldName = 'El teléfono',
   }) {
     final String cleaned = sanitizeSingleLine(value ?? '', maxLength: 25);
-    final String sanitized = sanitizePhone(cleaned);
+    final String sanitized = _sanitizePhoneValue(cleaned);
     if (sanitized.isEmpty) {
       return '$fieldName es obligatorio.';
     }

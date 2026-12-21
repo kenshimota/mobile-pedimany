@@ -19,6 +19,9 @@ class ApiClient {
   /// Segmentos fijos de versión agregados a toda ruta relativa.
   static const List<String> versionSegments = <String>['api', 'v1'];
 
+  /// Patrón que detecta espacios o controles dentro del token de sesión.
+  static final RegExp _whitespacePattern = RegExp(r'\s');
+
   /// URI base validada del API, sin `/api/v1`.
   final Uri baseUri;
 
@@ -90,6 +93,28 @@ class ApiClient {
     Map<String, String>? queryParameters,
     Object? body,
   }) async {
+    final http.Request request = await _buildRequest(
+      method: method,
+      relativePath: relativePath,
+      queryParameters: queryParameters,
+      body: body,
+    );
+    final http.StreamedResponse response = await _guardedRequest(
+      () => _httpClient.send(request),
+    );
+    final List<int> bytes = await _guardedRequest(
+      () => response.stream.toBytes(),
+    );
+    return _decodeResponse(response.statusCode, bytes);
+  }
+
+  /// Construye la petición HTTP con URL segura, headers y cuerpo JSON.
+  Future<http.Request> _buildRequest({
+    required String method,
+    required String relativePath,
+    Map<String, String>? queryParameters,
+    Object? body,
+  }) async {
     final Uri uri = buildUri(relativePath, queryParameters: queryParameters);
     final Map<String, String> headers = await _buildHeaders(
       hasBody: body != null,
@@ -99,13 +124,11 @@ class ApiClient {
     if (body != null) {
       request.body = _encodeBody(body);
     }
-    final http.StreamedResponse response = await _guardedRequest(
-      () => _httpClient.send(request),
-    );
-    final List<int> bytes = await _guardedRequest(
-      () => response.stream.toBytes(),
-    );
-    final int status = response.statusCode;
+    return request;
+  }
+
+  /// Traduce el código HTTP y el cuerpo recibido al objeto JSON esperado.
+  JsonMap _decodeResponse(int status, List<int> bytes) {
     if (status < 200 || status >= 300) {
       throw _mapStatus(status);
     }
@@ -151,14 +174,23 @@ class ApiClient {
     if (hasBody) {
       headers['Content-Type'] = 'application/json; charset=utf-8';
     }
-    final String? token = (await _tokenProvider.getToken())?.trim();
-    if (token != null && token.isNotEmpty) {
-      if (RegExp(r'\s').hasMatch(token)) {
-        throw const ApiUnauthorizedException();
-      }
+    final String? token = await _readSessionToken();
+    if (token != null) {
       headers['Authorization'] = 'Bearer $token';
     }
     return headers;
+  }
+
+  /// Devuelve el token de sesión limpio o `null` si no hay uno válido.
+  Future<String?> _readSessionToken() async {
+    final String? token = (await _tokenProvider.getToken())?.trim();
+    if (token == null || token.isEmpty) {
+      return null;
+    }
+    if (_whitespacePattern.hasMatch(token)) {
+      throw const ApiUnauthorizedException();
+    }
+    return token;
   }
 
   /// Construye una URI segura bajo `/api/v1` validando ruta y query params.
@@ -210,24 +242,14 @@ class ApiClient {
 
   /// Traduce un código HTTP de error a un [ApiException] tipificado.
   ApiException _mapStatus(int status) {
-    if (status == 400 || status == 422) {
-      return ApiValidationException(statusCode: status);
-    }
-    if (status == 401) {
-      return ApiUnauthorizedException(statusCode: status);
-    }
-    if (status == 403) {
-      return ApiForbiddenException(statusCode: status);
-    }
-    if (status == 404) {
-      return ApiNotFoundException(statusCode: status);
-    }
-    if (status == 409) {
-      return ApiConflictException(statusCode: status);
-    }
-    if (status >= 500 && status <= 599) {
-      return ApiServerException(statusCode: status);
-    }
-    return ApiUnexpectedStatusException(statusCode: status);
+    return switch (status) {
+      400 || 422 => ApiValidationException(statusCode: status),
+      401 => ApiUnauthorizedException(statusCode: status),
+      403 => ApiForbiddenException(statusCode: status),
+      404 => ApiNotFoundException(statusCode: status),
+      409 => ApiConflictException(statusCode: status),
+      >= 500 && <= 599 => ApiServerException(statusCode: status),
+      _ => ApiUnexpectedStatusException(statusCode: status),
+    };
   }
 }

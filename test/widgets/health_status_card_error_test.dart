@@ -1,8 +1,6 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile_pedimany/core/api/api_exception.dart';
 import 'package:mobile_pedimany/core/api/models/health_report.dart';
-import 'package:mobile_pedimany/widgets/health_status_card.dart';
 
 import '../helpers/health_test_helpers.dart';
 
@@ -16,17 +14,10 @@ void main() {
       if (shouldFail) {
         throw const ApiNetworkException();
       }
-      return const HealthReport(
-        status: ApiHealthStatus.ok,
-        database: DatabaseHealthStatus.connected,
-      );
+      return healthyHealthReport;
     });
 
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(body: HealthStatusCard(healthChecker: checker)),
-      ),
-    );
+    await pumpHealthStatusCard(tester, healthChecker: checker);
     await tester.pumpAndSettle();
 
     expect(find.text('API no disponible'), findsOneWidget);
@@ -49,11 +40,7 @@ void main() {
       throw StateError('secret stack trace');
     });
 
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(body: HealthStatusCard(healthChecker: checker)),
-      ),
-    );
+    await pumpHealthStatusCard(tester, healthChecker: checker);
     await tester.pumpAndSettle();
 
     expect(find.textContaining('secret'), findsNothing);
@@ -65,11 +52,7 @@ void main() {
         database: DatabaseHealthStatus.unknown,
       ),
     );
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(body: HealthStatusCard(healthChecker: unknownChecker)),
-      ),
-    );
+    await pumpHealthStatusCard(tester, healthChecker: unknownChecker);
     await tester.pumpAndSettle();
 
     expect(find.textContaining('respuesta inesperada'), findsOneWidget);

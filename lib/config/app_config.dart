@@ -113,9 +113,7 @@ class AppConfig {
     }
     final String rawPath = authorityAndPath.substring(pathStart);
     if (rawPath.contains('//')) {
-      throw const AppConfigException(
-        'API_BASE_URL contiene una ruta inválida.',
-      );
+      throw _invalidPathError();
     }
     for (final String segment in rawPath.split('/')) {
       if (segment.isEmpty) {
@@ -125,22 +123,12 @@ class AppConfig {
       try {
         decoded = Uri.decodeComponent(segment);
       } on ArgumentError {
-        throw const AppConfigException(
-          'API_BASE_URL contiene una ruta inválida.',
-        );
+        throw _invalidPathError();
       } on FormatException {
-        throw const AppConfigException(
-          'API_BASE_URL contiene una ruta inválida.',
-        );
+        throw _invalidPathError();
       }
-      if (decoded == '.' ||
-          decoded == '..' ||
-          decoded.contains('/') ||
-          decoded.contains('\\') ||
-          _containsControlCharacter(decoded)) {
-        throw const AppConfigException(
-          'API_BASE_URL contiene una ruta inválida.',
-        );
+      if (_isUnsafePathSegment(decoded)) {
+        throw _invalidPathError();
       }
     }
   }
@@ -158,17 +146,8 @@ class AppConfig {
       );
     }
     if (parsed.path.contains('//') ||
-        parsed.pathSegments.any(
-          (String segment) =>
-              segment == '.' ||
-              segment == '..' ||
-              segment.contains('/') ||
-              segment.contains('\\') ||
-              _containsControlCharacter(segment),
-        )) {
-      throw const AppConfigException(
-        'API_BASE_URL contiene una ruta inválida.',
-      );
+        parsed.pathSegments.any(_isUnsafePathSegment)) {
+      throw _invalidPathError();
     }
     final String scheme = parsed.scheme.toLowerCase();
     if (scheme == 'http' && !_isLocalDevelopmentHost(parsed.host)) {
@@ -177,6 +156,21 @@ class AppConfig {
         'desarrollo local.',
       );
     }
+  }
+
+  /// Crea el error seguro usado cuando la ruta base contiene componentes
+  /// prohibidos.
+  static AppConfigException _invalidPathError() {
+    return const AppConfigException('API_BASE_URL contiene una ruta inválida.');
+  }
+
+  /// Indica si un segmento de ruta puede facilitar traversal o inyección.
+  static bool _isUnsafePathSegment(String segment) {
+    return segment == '.' ||
+        segment == '..' ||
+        segment.contains('/') ||
+        segment.contains('\\') ||
+        _containsControlCharacter(segment);
   }
 
   /// Indica si el host corresponde a un entorno local de desarrollo.
@@ -190,12 +184,7 @@ class AppConfig {
 
   /// Rechaza caracteres de control dentro de segmentos de ruta.
   static bool _containsControlCharacter(String value) {
-    for (final int rune in value.runes) {
-      if (rune < 0x20 || rune == 0x7f) {
-        return true;
-      }
-    }
-    return false;
+    return value.runes.any((int rune) => rune < 0x20 || rune == 0x7f);
   }
 
   /// Normaliza la URL base quitando barras finales y el sufijo `/api/v1`.

@@ -1,5 +1,26 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile_pedimany/core/api/health_service.dart';
 import 'package:mobile_pedimany/core/api/models/health_report.dart';
+import 'package:mobile_pedimany/widgets/health_status_card.dart';
+
+/// Reporte saludable reutilizable en las pruebas de widgets de salud.
+const HealthReport healthyHealthReport = HealthReport(
+  status: ApiHealthStatus.ok,
+  database: DatabaseHealthStatus.connected,
+);
+
+/// Monta [HealthStatusCard] en una aplicación mínima para pruebas.
+Future<void> pumpHealthStatusCard(
+  WidgetTester tester, {
+  HealthChecker? healthChecker,
+}) async {
+  await tester.pumpWidget(
+    MaterialApp(
+      home: Scaffold(body: HealthStatusCard(healthChecker: healthChecker)),
+    ),
+  );
+}
 
 /// Verificador de salud falso con función configurable por prueba.
 class FakeHealthChecker implements HealthChecker {

@@ -68,24 +68,26 @@ class _HealthStatusCardState extends State<HealthStatusCard> {
       return;
     }
     final int generation = ++_requestGeneration;
+    AsyncState<HealthReport> nextState;
     try {
       final HealthReport report = await checker.check();
-      if (!mounted || generation != _requestGeneration) {
-        return;
-      }
-      setState(() {
-        _state = report.isRecognized
-            ? AsyncData<HealthReport>(report)
-            : const AsyncError<HealthReport>(ApiInvalidResponseException());
-      });
+      nextState = report.isRecognized
+          ? AsyncData<HealthReport>(report)
+          : const AsyncError<HealthReport>(ApiInvalidResponseException());
     } on Object catch (error) {
-      if (!mounted || generation != _requestGeneration) {
-        return;
-      }
-      setState(() {
-        _state = AsyncError<HealthReport>(error);
-      });
+      nextState = AsyncError<HealthReport>(error);
     }
+    if (_isStale(generation)) {
+      return;
+    }
+    setState(() {
+      _state = nextState;
+    });
+  }
+
+  /// Indica si una petición quedó obsoleta o el widget ya no está montado.
+  bool _isStale(int generation) {
+    return !mounted || generation != _requestGeneration;
   }
 
   /// Dibuja la sección con encabezado y contenido según disponibilidad.
