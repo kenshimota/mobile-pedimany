@@ -1,13 +1,18 @@
 import 'package:flutter/material.dart';
 
+import '../core/api/health_service.dart';
 import '../theme/brand_colors.dart';
 import '../widgets/brand_logo.dart';
 import '../widgets/feature_grid.dart';
+import '../widgets/health_status_card.dart';
 
 /// Pantalla inicial de Pedimany con la identidad visual de la marca.
 class HomeScreen extends StatelessWidget {
+  /// Verificador de salud del API que alimenta la tarjeta de estado.
+  final HealthChecker? healthChecker;
+
   /// Crea la pantalla inicial de la aplicación.
-  const HomeScreen({super.key});
+  const HomeScreen({super.key, this.healthChecker});
 
   /// Construye la barra superior y el contenido inicial de administración.
   @override
@@ -32,12 +37,14 @@ class HomeScreen extends StatelessWidget {
             constraints: const BoxConstraints(maxWidth: 880),
             child: ListView(
               padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
-              children: const [
-                _HeroPanel(),
-                SizedBox(height: 28),
-                _SectionHeading(),
-                SizedBox(height: 14),
-                FeatureGrid(),
+              children: [
+                const _HeroPanel(),
+                const SizedBox(height: 20),
+                HealthStatusCard(healthChecker: healthChecker),
+                const SizedBox(height: 28),
+                const _SectionHeading(),
+                const SizedBox(height: 14),
+                const FeatureGrid(),
               ],
             ),
           ),
